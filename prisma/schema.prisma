@@ -1,0 +1,145 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  ADMIN
+  RH
+  ENCADREUR
+  STAGIAIRE
+}
+
+enum StatutStage {
+  EN_COURS
+  TERMINE
+  ABANDONNE
+}
+
+enum StatutCandidature {
+  RECU
+  EN_ETUDE
+  ENTRETIEN
+  ACCEPTE
+  REFUSE
+}
+
+enum StatutObjectif {
+  A_FAIRE
+  EN_COURS
+  TERMINE
+}
+
+model Utilisateur {
+  id_utilisateur          Int      @id @default(autoincrement())
+  nom_utilisateur         String
+  prenom_utilisateur      String
+  email_utilisateur       String   @unique
+  password_utilisateur    String
+  role                    Role
+  createdAt               DateTime @default(now())
+
+  stagiaire   Stagiaire?
+  offres      Offre[]
+  roadmaps    Roadmap[]
+}
+
+model Departement {
+  id_departement       Int         @id @default(autoincrement())
+  nom_departement      String
+  stagiaires Stagiaire[]
+}
+
+model Stagiaire {
+  id_stagiaire         Int         @id @default(autoincrement())
+  utilisateurId        Int         @unique
+  utilisateur          Utilisateur @relation(fields: [utilisateurId], references: [id_utilisateur])
+  departementId        Int
+  departement          Departement @relation(fields: [departementId], references: [id_departement])
+  ecole                String
+  dateDebut            DateTime
+  dateFin              DateTime
+  statut               StatutStage @default(EN_COURS)
+  createdAt            DateTime    @default(now())
+
+  presences     Presence[]
+  roadmaps     Roadmap[]
+}
+
+model Presence {
+  id_presence         Int       @id @default(autoincrement())
+  stagiaireId Int
+  stagiaire   Stagiaire @relation(fields: [stagiaireId], references: [id_stagiaire])
+  date        DateTime  @default(now())
+  heureEntree DateTime
+  heureSortie DateTime?
+  absent      Boolean   @default(false)
+  motifAbsence String?
+}
+
+model Offre {
+  id_offre        Int       @id @default(autoincrement())
+  titre_offre       String
+  description_offre String
+  createdById Int
+  createdBy   Utilisateur @relation(fields: [createdById], references: [id_utilisateur])
+  createdAt   DateTime  @default(now())
+
+  candidatures Candidature[]
+}
+
+model Candidature {
+  id_candidature       Int               @id @default(autoincrement())
+  offreId   Int
+  offre     Offre             @relation(fields: [offreId], references: [id_offre])
+  nom_candidat       String
+  prenom_candidat    String
+  email_candidat     String
+  cv_candidat      String?
+  lettre_candidat  String?
+  statut    StatutCandidature @default(RECU)
+  createdAt DateTime          @default(now())
+}
+
+
+model Roadmap {
+  id_roadmap  Int       @id @default(autoincrement())
+  stagiaireId Int
+  stagiaire   Stagiaire @relation(fields: [stagiaireId], references: [id_stagiaire])
+  createdById Int
+  createdBy   Utilisateur @relation(fields: [createdById], references: [id_utilisateur])
+  titre       String
+  description String?
+  dateDebut   DateTime
+  dateFin     DateTime
+  createdAt   DateTime  @default(now())
+
+  objectifs   Objectif[]
+}
+
+model Objectif {
+  id_objectif Int            @id @default(autoincrement())
+  roadmapId   Int
+  roadmap     Roadmap        @relation(fields: [roadmapId], references: [id_roadmap])
+  titre       String
+  description String?
+  statut      StatutObjectif @default(A_FAIRE)
+  ordre       Int
+  updatedAt   DateTime       @updatedAt
+}
+model OtpCode {
+  id_otp        Int      @id @default(autoincrement())
+  email_reset   String
+  code_otp     String
+  expiresAt   DateTime
+  used        Boolean  @default(false)
+  createdAt   DateTime @default(now())
+}
